@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculador de Verificación Aérea ILS / DME - MDP</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ILS MDP">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" href="icon-192.png">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-card: #1e293b;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            padding: 16px;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.3rem;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tab-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            background-color: var(--bg-card);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-button:hover {
+            color: var(--text-main);
+            border-color: var(--accent-blue);
+        }
+
+        .tab-button.active {
+            background-color: var(--accent-blue);
+            color: #0f172a;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+
+        .badge-offline {
+            display: inline-block;
+            background-color: rgba(34, 197, 94, 0.2);
+            color: var(--accent-green);
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            border: 1px solid var(--accent-green);
+        }
+
+        .btn-reset {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-reset:hover {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .btn-save {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .btn-save:hover {
+            background: var(--accent-blue);
+            color: #0f172a;
+        }
+
+        .btn-small {
+            background: rgba(148, 163, 184, 0.15);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+
+        .btn-small:hover {
+            color: var(--text-main);
+            border-color: var(--accent-red);
+        }
+
+        .btn-del-row {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--accent-red);
+            border: 1px solid transparent;
+            border-radius: 5px;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .btn-del-row:hover {
+            background: var(--accent-red);
+            color: #fff;
+            border-color: var(--accent-red);
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            margin-bottom: 14px;
+        }
+
+        .card h2 {
+            font-size: 1rem;
+            color: var(--accent-blue);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-group {
+            margin-bottom: 10px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 7px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: #0f172a;
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .metric-box {
+            background-color: #0f172a;
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-box .title {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-box .value {
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: var(--text-main);
+            margin-top: 3px;
+        }
+
+        .result-panel {
+            background-color: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--accent-blue);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .result-panel h3 {
+            font-size: 0.9rem;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+        }
+
+        .recommendation-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.88rem;
+            gap: 8px;
+        }
+
+        .recommendation-item:last-child {
+            border-bottom: none;
+        }
+
+        .tag-action {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .tag-up { background-color: rgba(34, 197, 94, 0.2); color: var(--accent-green); }
+        .tag-down { background-color: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .tag-ok { background-color: rgba(148, 163, 184, 0.2); color: var(--text-muted); }
+
+        .info-box {
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: var(--text-muted);
+            margin-top: 12px;
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-amber);
+        }
+
+        .spec-box {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 1px solid var(--accent-blue);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .spec-item {
+            font-size: 0.72rem;
+        }
+
+        .spec-item .label {
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.62rem;
+        }
+
+        .spec-item .val {
+            color: var(--accent-blue);
+            font-weight: bold;
+            font-size: 0.82rem;
+            margin-top: 2px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .status-ok { background: rgba(34, 197, 94, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .status-warn { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red); }
+
+        .system-content {
+            display: none;
+        }
+
+        .system-content.active-system {
+            display: block;
+        }
+
+        #printArea {
+            display: none;
+        }
+
+        #printArea h1 {
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+
+        #printArea p.sub {
+            color: #555;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+
+        #printArea table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        #printArea th, #printArea td {
+            border: 1px solid #999;
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        #printArea th {
+            background: #eee;
+        }
+
+        @media print {
+            body.printing > *:not(#printArea) {
+                display: none !important;
+            }
+            body.printing #printArea {
+                display: block;
+                color: #111;
+                background: #fff;
+                padding: 10px;
+            }
+        }
+
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .confirm-overlay.open {
+            display: flex;
+        }
+
+        .confirm-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 18px;
+            max-width: 340px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .confirm-box p {
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .records-wrap {
+            overflow-x: auto;
+        }
+
+        table.records-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
+
+        table.records-table th, table.records-table td {
+            padding: 6px 6px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        table.records-table th {
+            color: var(--text-muted);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+        }
+
+        .records-empty {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .records-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Calculador de Verificación Aérea ILS / DME</h1>
+        <p>Mar del Plata (MDP) - Ajustes de gabinete en base a lectura del verificador</p>
+
+        <div class="top-bar">
+            <span class="badge-offline">✔ USO 100% OFFLINE</span>
+            <button class="btn-reset" onclick="resetStoredData()">🔄 Resetear Datos</button>
+        </div>
+
+        <div class="tab-container">
+            <button class="tab-button active" onclick="switchSystem('loc')">📡 LOC</button>
+            <button class="tab-button" onclick="switchSystem('gp')">📐 GP</button>
+            <button class="tab-button" onclick="switchSystem('dme')">📏 DME</button>
+        </div>
+    </header>
+
+    <!-- SISTEMA 1: LOCALIZADOR (LOC) -->
+    <div id="locSystem" class="system-content active-system">
+
+        <div class="spec-box">
+            <div class="spec-item">
+                <div class="label">Sistema</div>
+                <div class="val">ILS/DME RWY 13 MDP</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Categoría</div>
+                <div class="val">CAT I (MP)</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Frecuencia LOC</div>
+                <div class="val">109.5 MHz</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Equipo</div>
+                <div class="val">Normarc NM7013B</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🎯 Objetivos Nominales LOC</h2>
+            <div class="row-2">
+                <div class="control-group">
+                    <label>Eje Nominal (°)</label>
+                    <input type="number" id="locNomEje" value="0.00" step="0.01">
+                </div>
+                <div class="control-group">
+                    <label>Ancho Sector Nominal (°)</label>
+                    <input type="number" id="locNomAncho" value="4.90" step="0.01">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>✈️ Lectura Actual (Gabinete = Verificador)</h2>
+            <div class="row-2">
+                <div class="control-group">
+                    <label style="color: var(--accent-blue); font-weight: bold;">Eje Medido (°)</label>
+                    <input type="number" id="locEje" value="0.00" step="0.01" style="border-color: var(--accent-blue);">
+                </div>
+                <div class="control-group">
+                    <label style="color: var(--accent-blue); font-weight: bold;">Ancho Medido (°)</label>
+                    <input type="number" id="locAncho" value="4.90" step="0.01" style="border-color: var(--accent-blue);">
+                </div>
+            </div>
+            <div class="row-2">
+                <div class="control-group">
+                    <label>SBO Actual en Equipo (dB)</label>
+                    <input type="number" id="locSboDb" value="0.00" step="0.01">
+                </div>
+                <div class="control-group">
+                    <label>DDM CSB Actual en Equipo (%)</label>
+                    <input type="number" id="locDdmPct" value="0.00" step="0.01">
+                </div>
+            </div>
+            <button class="btn-save" onclick="saveRecord('loc')">💾 Guardar Registro de esta Pasada</button>
+
+            <div class="records-wrap" style="margin-top: 12px;">
+                <table class="records-table" id="locRecordsTable">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th><th>Eje</th><th>Ancho</th><th>Err Eje</th><th>Err Ancho</th><th>ΔSBO</th><th>SBO Final</th><th>Estado</th><th>Borrar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="locRecordsBody"></tbody>
+                </table>
+                <div class="records-empty" id="locRecordsEmpty">Sin registros guardados todavía.</div>
+            </div>
+            <div class="records-footer">
+                <button class="btn-small" onclick="exportRecordsCSV('loc')">📤 Exportar CSV</button>
+                <button class="btn-small" onclick="printRecords('loc')">🖨️ Imprimir</button>
+                <button class="btn-small" onclick="clearRecords('loc')">🗑️ Vaciar Historial</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📊 Resultado y Corrección a Aplicar</h2>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="title">Error de Eje</div>
+                    <div class="value" id="locCalcEjeErr">0.00°</div>
+                </div>
+                <div class="metric-box">
+                    <div class="title">Error de Ancho</div>
+                    <div class="value" id="locCalcAnchoErr">0.00°</div>
+                </div>
+                <div class="metric-box">
+                    <div class="title">Estado OACI</div>
+                    <div class="value"><span id="locStatusBadge" class="status-badge status-ok">DENTRO</span></div>
+                </div>
+            </div>
+
+            <div class="result-panel">
+                <h3>Valores a Configurar en LOC (Normarc 7013B):</h3>
+                <div class="recommendation-item">
+                    <span>Variación SBO (ΔSBO):</span>
+                    <span id="locSboRecTag" class="tag-action tag-ok">SIN CAMBIO</span>
+                </div>
+                <div class="recommendation-item" style="border-top: 1px dashed var(--border-color); padding-top: 8px;">
+                    <span style="font-weight: bold; color: var(--accent-amber);">👉 VALOR FINAL SBO:</span>
+                    <span id="locSboFinalTag" class="tag-action tag-ok" style="font-size: 0.95rem;">0.00 dB</span>
+                </div>
+                <div class="recommendation-item" style="margin-top: 6px;">
+                    <span>Ajuste DDM CSB (eje):</span>
+                    <span id="locDdmRecTag" class="tag-action tag-ok">SIN CAMBIO</span>
+                </div>
+                <div class="recommendation-item" style="border-top: 1px dashed var(--border-color); padding-top: 8px;">
+                    <span style="font-weight: bold; color: var(--accent-blue);">👉 DDM CSB FINAL:</span>
+                    <span id="locDdmFinalTag" class="tag-action tag-ok" style="font-size: 0.95rem;">0.00 %</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SISTEMA 2: GLIDE PATH (GP) -->
+    <div id="gpSystem" class="system-content">
+
+        <div class="spec-box">
+            <div class="spec-item">
+                <div class="label">Sistema</div>
+                <div class="val">ILS/DME RWY 13 MDP</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Categoría</div>
+                <div class="val">CAT I (MP)</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Frecuencia GP</div>
+                <div class="val">332.6 MHz</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Equipo</div>
+                <div class="val">Normarc NM7033B</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🎯 Objetivos Nominales GP</h2>
+            <div class="row-2">
+                <div class="control-group">
+                    <label>Ángulo Nominal θ (°)</label>
+                    <input type="number" id="gpNomAngulo" value="3.00" step="0.01">
+                </div>
+                <div class="control-group">
+                    <label>Ancho Sector Nominal (°)</label>
+                    <input type="number" id="gpNomAncho" value="0.74" step="0.01">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>✈️ Lectura Actual (Gabinete = Verificador)</h2>
+            <div class="row-2">
+                <div class="control-group">
+                    <label style="color: var(--accent-blue); font-weight: bold;">Ángulo Medido θ (°)</label>
+                    <input type="number" id="gpAngulo" value="3.00" step="0.01" style="border-color: var(--accent-blue);">
+                </div>
+                <div class="control-group">
+                    <label>Ancho Total (°)</label>
+                    <input type="number" id="gpAncho" value="0.74" step="0.01" readonly style="background: rgba(255,255,255,0.05); cursor: not-allowed;">
+                </div>
+            </div>
+            <div class="row-2">
+                <div class="control-group">
+                    <label style="color: var(--accent-blue); font-weight: bold;">Semisector Superior (°)</label>
+                    <input type="number" id="gpSemiSup" value="0.37" step="0.01" style="border-color: var(--accent-blue);">
+                </div>
+                <div class="control-group">
+                    <label style="color: var(--accent-blue); font-weight: bold;">Semisector Inferior (°)</label>
+                    <input type="number" id="gpSemiInf" value="0.37" step="0.01" style="border-color: var(--accent-blue);">
+                </div>
+            </div>
+            <div class="info-box" id="gpAsymBox" style="margin-top: 0;">
+                Sup: <span id="gpSupPct">50.0%</span> · Inf: <span id="gpInfPct">50.0%</span> (tolerancia 42–58%) · <span id="gpAsymBadge" class="status-badge status-ok">SIMÉTRICO</span>
+            </div>
+            <div class="row-2">
+                <div class="control-group">
+                    <label>SBO Actual en Equipo (dB)</label>
+                    <input type="number" id="gpSboDb" value="0.00" step="0.01">
+                </div>
+                <div class="control-group">
+                    <label>DDM CSB Actual en Equipo (%)</label>
+                    <input type="number" id="gpDdmPct" value="0.00" step="0.01">
+                </div>
+            </div>
+            <button class="btn-save" onclick="saveRecord('gp')">💾 Guardar Registro de esta Pasada</button>
+
+            <div class="records-wrap" style="margin-top: 12px;">
+                <table class="records-table" id="gpRecordsTable">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th><th>Ángulo</th><th>Ancho</th><th>Sup</th><th>Inf</th><th>Asim.</th><th>Err Áng</th><th>Err Ancho</th><th>ΔSBO</th><th>SBO Final</th><th>Estado</th><th>Borrar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gpRecordsBody"></tbody>
+                </table>
+                <div class="records-empty" id="gpRecordsEmpty">Sin registros guardados todavía.</div>
+            </div>
+            <div class="records-footer">
+                <button class="btn-small" onclick="exportRecordsCSV('gp')">📤 Exportar CSV</button>
+                <button class="btn-small" onclick="printRecords('gp')">🖨️ Imprimir</button>
+                <button class="btn-small" onclick="clearRecords('gp')">🗑️ Vaciar Historial</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📊 Resultado y Corrección a Aplicar</h2>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="title">Error de Ángulo</div>
+                    <div class="value" id="gpCalcAnguloErr">0.00°</div>
+                </div>
+                <div class="metric-box">
+                    <div class="title">Error de Ancho</div>
+                    <div class="value" id="gpCalcAnchoErr">0.00°</div>
+                </div>
+                <div class="metric-box">
+                    <div class="title">Estado OACI</div>
+                    <div class="value"><span id="gpStatusBadge" class="status-badge status-ok">DENTRO</span></div>
+                </div>
+            </div>
+
+            <div class="result-panel">
+                <h3>Valores a Configurar en GP (Normarc 7033B):</h3>
+                <div class="recommendation-item">
+                    <span>Variación SBO (ΔSBO):</span>
+                    <span id="gpSboRecTag" class="tag-action tag-ok">SIN CAMBIO</span>
+                </div>
+                <div class="recommendation-item" style="border-top: 1px dashed var(--border-color); padding-top: 8px;">
+                    <span style="font-weight: bold; color: var(--accent-amber);">👉 VALOR FINAL SBO:</span>
+                    <span id="gpSboFinalTag" class="tag-action tag-ok" style="font-size: 0.95rem;">0.00 dB</span>
+                </div>
+                <div class="recommendation-item" style="margin-top: 6px;">
+                    <span>Ajuste DDM CSB (ángulo):</span>
+                    <span id="gpDdmRecTag" class="tag-action tag-ok">SIN CAMBIO</span>
+                </div>
+                <div class="recommendation-item" style="border-top: 1px dashed var(--border-color); padding-top: 8px;">
+                    <span style="font-weight: bold; color: var(--accent-blue);">👉 DDM CSB FINAL:</span>
+                    <span id="gpDdmFinalTag" class="tag-action tag-ok" style="font-size: 0.95rem;">0.00 %</span>
+                </div>
+            </div>
+            <div class="info-box">
+                💡 Si la asimetría marca "REVISAR ANTENA" (algún semisector fuera de 42–58%), no hay corrección de gabinete para eso: según el manual de inspección en vuelo (MN-GCNSE-002), la causa es física (altura o desbalance lateral de antena) y se corrige en el mástil.
+            </div>
+        </div>
+    </div>
+
+    <!-- SISTEMA 3: DME (INDRA LDB-103) -->
+    <div id="dmeSystem" class="system-content">
+
+        <div class="spec-box">
+            <div class="spec-item">
+                <div class="label">Sistema</div>
+                <div class="val">ILS/DME RWY 13 MDP</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Categoría</div>
+                <div class="val">CAT I (MP)</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Canal / Frec</div>
+                <div class="val">CH 32X (109.5 MHz)</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Equipo</div>
+                <div class="val">Indra LDB-103</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🎯 Objetivo Nominal DME</h2>
+            <div class="control-group">
+                <label>Distancia Nominal en Punto de Medición (NM)</label>
+                <input type="number" id="dmeNomDist" value="0.00" step="0.01">
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>✈️ Lectura Actual (Gabinete = Verificador)</h2>
+            <div class="row-2">
+                <div class="control-group">
+                    <label style="color: var(--accent-blue); font-weight: bold;">Distancia Medida por el Avión (NM)</label>
+                    <input type="number" id="dmeMeasDist" value="0.05" step="0.01" style="border-color: var(--accent-blue);">
+                </div>
+                <div class="control-group">
+                    <label>Main Delay Actual en Equipo (µs)</label>
+                    <input type="number" id="dmeCurrentDelay" value="50.00" step="0.01">
+                </div>
+            </div>
+            <button class="btn-save" onclick="saveRecord('dme')">💾 Guardar Registro de esta Pasada</button>
+
+            <div class="records-wrap" style="margin-top: 12px;">
+                <table class="records-table" id="dmeRecordsTable">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th><th>Dist. Medida</th><th>Err NM</th><th>Err µs</th><th>Delay Final</th><th>Borrar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dmeRecordsBody"></tbody>
+                </table>
+                <div class="records-empty" id="dmeRecordsEmpty">Sin registros guardados todavía.</div>
+            </div>
+            <div class="records-footer">
+                <button class="btn-small" onclick="exportRecordsCSV('dme')">📤 Exportar CSV</button>
+                <button class="btn-small" onclick="printRecords('dme')">🖨️ Imprimir</button>
+                <button class="btn-small" onclick="clearRecords('dme')">🗑️ Vaciar Historial</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📊 Resultado y Corrección a Aplicar</h2>
+            <div class="metrics-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="metric-box">
+                    <div class="title">Error de Distancia</div>
+                    <div class="value" id="dmeErrNM">0.00 NM</div>
+                </div>
+                <div class="metric-box">
+                    <div class="title">Ajuste de Tiempo</div>
+                    <div class="value" id="dmeErrUs" style="color: var(--accent-blue);">0.00 µs</div>
+                </div>
+            </div>
+
+            <div class="result-panel">
+                <h3>Ajuste a Configurar en el DME LDB-103:</h3>
+                <div class="recommendation-item">
+                    <span>Variación de Retardo (ΔDelay):</span>
+                    <span id="dmeRecTag" class="tag-action tag-ok">SIN CAMBIO</span>
+                </div>
+                <div class="recommendation-item" style="border-top: 1px dashed var(--border-color); padding-top: 8px;">
+                    <span style="font-weight: bold; color: var(--accent-amber);">👉 VALOR FINAL MAIN DELAY:</span>
+                    <span id="dmeFinalTag" class="tag-action tag-ok" style="font-size: 0.95rem;">50.00 µs</span>
+                </div>
+            </div>
+            <div class="info-box">
+                💡 Relación estándar OACI: 1 NM ≈ 12.359 µs (tiempo de ida y vuelta).
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmOverlay" class="confirm-overlay">
+        <div class="confirm-box">
+            <p id="confirmMessage">¿Confirmar acción?</p>
+            <div class="confirm-actions">
+                <button class="btn-small" id="confirmCancelBtn">Cancelar</button>
+                <button class="btn-reset" id="confirmOkBtn">Sí, confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="printArea"></div>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        // --- MODAL DE CONFIRMACIÓN PROPIO (window.confirm no funciona en este entorno) ---
+        function showConfirm(message, onConfirm) {
+            const overlay = $('confirmOverlay');
+            $('confirmMessage').textContent = message;
+            overlay.classList.add('open');
+
+            const okBtn = $('confirmOkBtn');
+            const cancelBtn = $('confirmCancelBtn');
+
+            const cleanup = () => {
+                overlay.classList.remove('open');
+                okBtn.removeEventListener('click', onOk);
+                cancelBtn.removeEventListener('click', onCancel);
+            };
+            const onOk = () => { cleanup(); onConfirm(); };
+            const onCancel = () => { cleanup(); };
+
+            okBtn.addEventListener('click', onOk);
+            cancelBtn.addEventListener('click', onCancel);
+        }
+
+        function showAlert(message) {
+            const overlay = $('confirmOverlay');
+            $('confirmMessage').textContent = message;
+            $('confirmCancelBtn').style.display = 'none';
+            overlay.classList.add('open');
+
+            const okBtn = $('confirmOkBtn');
+            okBtn.textContent = 'Entendido';
+            const onOk = () => {
+                overlay.classList.remove('open');
+                okBtn.removeEventListener('click', onOk);
+                okBtn.textContent = 'Sí, confirmar';
+                $('confirmCancelBtn').style.display = '';
+            };
+            okBtn.addEventListener('click', onOk);
+        }
+
+        const ALL_INPUT_IDS = [
+            'locNomEje', 'locNomAncho', 'locEje', 'locAncho', 'locSboDb', 'locDdmPct',
+            'gpNomAngulo', 'gpNomAncho', 'gpAngulo', 'gpAncho', 'gpSemiSup', 'gpSemiInf', 'gpSboDb', 'gpDdmPct',
+            'dmeNomDist', 'dmeMeasDist', 'dmeCurrentDelay'
+        ];
+
+        // --- BASELINES PARA VINCULACIÓN BIDIRECCIONAL (predicción física) ---
+        // Un "baseline" es el último punto real medido en vuelo junto con el valor
+        // de gabinete (SBO o DDM) vigente en ese momento. Cuando el técnico cambia
+        // el valor de gabinete (simulando lo que va a configurar en el equipo),
+        // se recalcula el ancho/eje previsto a partir de ese punto de referencia.
+        function getBaseline(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) return JSON.parse(raw);
+            } catch (e) { /* noop */ }
+            return fallback;
+        }
+
+        function setBaseline(key, obj) {
+            localStorage.setItem(key, JSON.stringify(obj));
+        }
+
+        // FUNCIONES DE ALMACENAMIENTO EN LOCALSTORAGE (VALORES DE ENTRADA)
+        function saveAllInputs() {
+            ALL_INPUT_IDS.forEach(id => {
+                const el = $(id);
+                if (el) localStorage.setItem('ils_sim_' + id, el.value);
+            });
+        }
+
+        function loadAllInputs() {
+            ALL_INPUT_IDS.forEach(id => {
+                const el = $(id);
+                const savedValue = localStorage.getItem('ils_sim_' + id);
+                if (el && savedValue !== null) el.value = savedValue;
+            });
+        }
+
+        function resetStoredData() {
+            showConfirm("¿Resetear todos los valores ingresados a los valores por defecto? (El historial de registros NO se borra)", () => {
+                ALL_INPUT_IDS.forEach(id => localStorage.removeItem('ils_sim_' + id));
+                location.reload();
+            });
+        }
+
+        function switchSystem(system) {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.system-content').forEach(content => content.classList.remove('active-system'));
+
+            if (system === 'loc') {
+                document.querySelectorAll('.tab-button')[0].classList.add('active');
+                $('locSystem').classList.add('active-system');
+                updateLocAll();
+            } else if (system === 'gp') {
+                document.querySelectorAll('.tab-button')[1].classList.add('active');
+                $('gpSystem').classList.add('active-system');
+                updateGpAll();
+            } else {
+                document.querySelectorAll('.tab-button')[2].classList.add('active');
+                $('dmeSystem').classList.add('active-system');
+                updateDmeAll();
+            }
+        }
+
+        // --- REGISTROS (HISTORIAL DE PASADAS) ---
+        function getRecords(system) {
+            try {
+                return JSON.parse(localStorage.getItem('ils_records_' + system)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setRecords(system, records) {
+            localStorage.setItem('ils_records_' + system, JSON.stringify(records));
+        }
+
+        function clearRecords(system) {
+            showConfirm("¿Vaciar todo el historial de esta pantalla? Esta acción no se puede deshacer.", () => {
+                setRecords(system, []);
+                renderRecords(system);
+            });
+        }
+
+        function deleteRecord(system, index) {
+            showConfirm("¿Borrar este registro? Esta acción no se puede deshacer.", () => {
+                const records = getRecords(system);
+                records.splice(index, 1);
+                setRecords(system, records);
+                renderRecords(system);
+            });
+        }
+
+        function nowStr() {
+            return new Date().toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function renderRecords(system) {
+            const records = getRecords(system);
+            const body = $(system + 'RecordsBody');
+            const empty = $(system + 'RecordsEmpty');
+            body.innerHTML = '';
+
+            if (records.length === 0) {
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+
+            records.slice().reverse().forEach((r, revIdx) => {
+                const idx = records.length - 1 - revIdx;
+                const tr = document.createElement('tr');
+
+                if (system === 'loc') {
+                    tr.innerHTML = `<td>${r.fecha}</td><td>${r.eje}°</td><td>${r.ancho}°</td><td>${r.ejeErr}°</td><td>${r.anchoErr}°</td><td>${r.sboReq} dB</td><td>${r.sboFinal} dB</td><td>${r.estado}</td><td><button class="btn-del-row" onclick="deleteRecord('loc', ${idx})">✕</button></td>`;
+                } else if (system === 'gp') {
+                    tr.innerHTML = `<td>${r.fecha}</td><td>${r.angulo}°</td><td>${r.ancho}°</td><td>${r.semiSup ?? ''}°</td><td>${r.semiInf ?? ''}°</td><td>${r.asimetria ?? ''}</td><td>${r.anguloErr}°</td><td>${r.anchoErr}°</td><td>${r.sboReq} dB</td><td>${r.sboFinal} dB</td><td>${r.estado}</td><td><button class="btn-del-row" onclick="deleteRecord('gp', ${idx})">✕</button></td>`;
+                } else {
+                    tr.innerHTML = `<td>${r.fecha}</td><td>${r.dist} NM</td><td>${r.errNM} NM</td><td>${r.errUs} µs</td><td>${r.finalDelay} µs</td><td><button class="btn-del-row" onclick="deleteRecord('dme', ${idx})">✕</button></td>`;
+                }
+                body.appendChild(tr);
+            });
+        }
+
+        function saveRecord(system) {
+            const records = getRecords(system);
+            let record = { fecha: nowStr() };
+
+            if (system === 'loc') {
+                record = { ...record,
+                    eje: $('locEje').value, ancho: $('locAncho').value,
+                    ejeErr: $('locCalcEjeErr').textContent.replace('°',''),
+                    anchoErr: $('locCalcAnchoErr').textContent.replace('°',''),
+                    sboReq: $('locSboRecTag').textContent, sboFinal: $('locSboFinalTag').textContent.replace(' dB',''),
+                    estado: $('locStatusBadge').textContent
+                };
+            } else if (system === 'gp') {
+                record = { ...record,
+                    angulo: $('gpAngulo').value, ancho: $('gpAncho').value,
+                    semiSup: $('gpSemiSup').value, semiInf: $('gpSemiInf').value,
+                    asimetria: $('gpAsymBadge').textContent,
+                    anguloErr: $('gpCalcAnguloErr').textContent.replace('°',''),
+                    anchoErr: $('gpCalcAnchoErr').textContent.replace('°',''),
+                    sboReq: $('gpSboRecTag').textContent, sboFinal: $('gpSboFinalTag').textContent.replace(' dB',''),
+                    estado: $('gpStatusBadge').textContent
+                };
+            } else {
+                record = { ...record,
+                    dist: $('dmeMeasDist').value,
+                    errNM: $('dmeErrNM').textContent.replace(' NM',''),
+                    errUs: $('dmeErrUs').textContent.replace(' µs',''),
+                    finalDelay: $('dmeFinalTag').textContent.replace(' µs','')
+                };
+            }
+
+            records.push(record);
+            setRecords(system, records);
+            renderRecords(system);
+        }
+
+        // --- EXPORTAR / IMPRIMIR ---
+        const RECORD_COLUMNS = {
+            loc: [
+                ['fecha', 'Fecha'], ['eje', 'Eje (°)'], ['ancho', 'Ancho (°)'],
+                ['ejeErr', 'Error Eje (°)'], ['anchoErr', 'Error Ancho (°)'],
+                ['sboReq', 'ΔSBO'], ['sboFinal', 'SBO Final (dB)'], ['estado', 'Estado']
+            ],
+            gp: [
+                ['fecha', 'Fecha'], ['angulo', 'Ángulo (°)'], ['ancho', 'Ancho (°)'],
+                ['semiSup', 'Semisector Sup (°)'], ['semiInf', 'Semisector Inf (°)'], ['asimetria', 'Asimetría'],
+                ['anguloErr', 'Error Ángulo (°)'], ['anchoErr', 'Error Ancho (°)'],
+                ['sboReq', 'ΔSBO'], ['sboFinal', 'SBO Final (dB)'], ['estado', 'Estado']
+            ],
+            dme: [
+                ['fecha', 'Fecha'], ['dist', 'Dist. Medida (NM)'], ['errNM', 'Error (NM)'],
+                ['errUs', 'Error (µs)'], ['finalDelay', 'Delay Final (µs)']
+            ]
+        };
+
+        const SYSTEM_LABELS = { loc: 'LOC', gp: 'Glide Path (GP)', dme: 'DME' };
+
+        function csvEscape(val) {
+            const s = String(val ?? '');
+            if (/[",;\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+            return s;
+        }
+
+        function exportRecordsCSV(system) {
+            const records = getRecords(system);
+            if (records.length === 0) {
+                showAlert('No hay registros guardados para exportar.');
+                return;
+            }
+            const cols = RECORD_COLUMNS[system];
+            const header = cols.map(c => c[1]).join(';');
+            const rows = records.map(r => cols.map(c => csvEscape(r[c[0]])).join(';'));
+            const csvContent = '\uFEFF' + [header, ...rows].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const fecha = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `registros_${system.toUpperCase()}_MDP_${fecha}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function printRecords(system) {
+            const records = getRecords(system);
+            if (records.length === 0) {
+                showAlert('No hay registros guardados para imprimir.');
+                return;
+            }
+            const cols = RECORD_COLUMNS[system];
+            const headerHtml = cols.map(c => `<th>${c[1]}</th>`).join('');
+            const rowsHtml = records.map(r =>
+                '<tr>' + cols.map(c => `<td>${r[c[0]] ?? ''}</td>`).join('') + '</tr>'
+            ).join('');
+
+            const printArea = $('printArea');
+            printArea.innerHTML = `
+                <h1>Registros de Verificación Aérea - ${SYSTEM_LABELS[system]}</h1>
+                <p class="sub">ILS/DME RWY 13 MDP · Generado el ${nowStr()}</p>
+                <table>
+                    <thead><tr>${headerHtml}</tr></thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            `;
+
+            document.body.classList.add('printing');
+            window.print();
+            document.body.classList.remove('printing');
+        }
+
+        // --- LÓGICA LOCALIZADOR (LOC) ---
+        function updateLocAll() {
+            saveAllInputs();
+            const nomEje = parseFloat($('locNomEje').value) || 0.00;
+            const nomAncho = parseFloat($('locNomAncho').value) || 4.90;
+            const eje = parseFloat($('locEje').value) || nomEje;
+            const ancho = parseFloat($('locAncho').value) || nomAncho;
+            const sboDb = parseFloat($('locSboDb').value) || 0.00;
+            const ddmPct = parseFloat($('locDdmPct').value) || 0.00;
+
+            const ejeErr = eje - nomEje;
+            const anchoErr = ancho - nomAncho;
+
+            $('locCalcEjeErr').textContent = (ejeErr >= 0 ? '+' : '') + ejeErr.toFixed(2) + '°';
+            $('locCalcAnchoErr').textContent = (anchoErr >= 0 ? '+' : '') + anchoErr.toFixed(2) + '°';
+
+            const centerInSpec = Math.abs(ejeErr) <= 0.05;
+            const widthInSpec = Math.abs(anchoErr) <= (nomAncho * 0.10);
+
+            const badge = $('locStatusBadge');
+            if (centerInSpec && widthInSpec) {
+                badge.textContent = "DENTRO";
+                badge.className = "status-badge status-ok";
+            } else {
+                badge.textContent = "FUERA";
+                badge.className = "status-badge status-warn";
+            }
+
+            let sboDbReq = 0;
+            if (ancho > 0 && nomAncho > 0) sboDbReq = 20 * Math.log10(ancho / nomAncho);
+            const finalSboDb = sboDb + sboDbReq;
+
+            const sboTag = $('locSboRecTag');
+            if (Math.abs(sboDbReq) < 0.02) {
+                sboTag.textContent = "SIN CAMBIO";
+                sboTag.className = "tag-action tag-ok";
+            } else if (sboDbReq > 0) {
+                sboTag.textContent = `SUBIR +${sboDbReq.toFixed(2)} dB`;
+                sboTag.className = "tag-action tag-up";
+            } else {
+                sboTag.textContent = `BAJAR ${sboDbReq.toFixed(2)} dB`;
+                sboTag.className = "tag-action tag-down";
+            }
+            $('locSboFinalTag').textContent = `${finalSboDb.toFixed(2)} dB`;
+
+            const ddmShiftReq = -ejeErr;
+            const finalDdm = ddmPct + ddmShiftReq;
+            const ddmTag = $('locDdmRecTag');
+            if (Math.abs(ddmShiftReq) < 0.01) {
+                ddmTag.textContent = "SIN CAMBIO";
+                ddmTag.className = "tag-action tag-ok";
+            } else if (ddmShiftReq > 0) {
+                ddmTag.textContent = `AJUSTAR +${ddmShiftReq.toFixed(2)}%`;
+                ddmTag.className = "tag-action tag-up";
+            } else {
+                ddmTag.textContent = `AJUSTAR ${ddmShiftReq.toFixed(2)}%`;
+                ddmTag.className = "tag-action tag-down";
+            }
+            $('locDdmFinalTag').textContent = `${finalDdm.toFixed(2)} %`;
+        }
+
+        // --- LÓGICA GLIDE PATH (GP) ---
+        function updateGpAll() {
+            saveAllInputs();
+            const nomAngulo = parseFloat($('gpNomAngulo').value) || 3.00;
+            const nomAncho = parseFloat($('gpNomAncho').value) || 0.74;
+            const angulo = parseFloat($('gpAngulo').value) || nomAngulo;
+            const semiSup = parseFloat($('gpSemiSup').value) || 0;
+            const semiInf = parseFloat($('gpSemiInf').value) || 0;
+            const ancho = semiSup + semiInf;
+            $('gpAncho').value = ancho.toFixed(2);
+            const sboDb = parseFloat($('gpSboDb').value) || 0.00;
+            const ddmPct = parseFloat($('gpDdmPct').value) || 0.00;
+
+            const anguloErr = angulo - nomAngulo;
+            const anchoErr = ancho - nomAncho;
+
+            $('gpCalcAnguloErr').textContent = (anguloErr >= 0 ? '+' : '') + anguloErr.toFixed(2) + '°';
+            $('gpCalcAnchoErr').textContent = (anchoErr >= 0 ? '+' : '') + anchoErr.toFixed(2) + '°';
+
+            // Asimetría de semisectores (tolerancia 42-58% del ancho total c/u)
+            const supPct = ancho > 0 ? (semiSup / ancho * 100) : 50;
+            const infPct = ancho > 0 ? (semiInf / ancho * 100) : 50;
+            $('gpSupPct').textContent = supPct.toFixed(1) + '%';
+            $('gpInfPct').textContent = infPct.toFixed(1) + '%';
+            const asymBadge = $('gpAsymBadge');
+            const simetrico = supPct >= 42 && supPct <= 58 && infPct >= 42 && infPct <= 58;
+            if (simetrico) {
+                asymBadge.textContent = "SIMÉTRICO";
+                asymBadge.className = "status-badge status-ok";
+            } else {
+                asymBadge.textContent = "REVISAR ANTENA";
+                asymBadge.className = "status-badge status-warn";
+            }
+
+            const centerInSpec = Math.abs(anguloErr) <= (nomAngulo * 0.025);
+            const widthInSpec = Math.abs(anchoErr) <= 0.10;
+
+            const badge = $('gpStatusBadge');
+            if (centerInSpec && widthInSpec) {
+                badge.textContent = "DENTRO";
+                badge.className = "status-badge status-ok";
+            } else {
+                badge.textContent = "FUERA";
+                badge.className = "status-badge status-warn";
+            }
+
+            let sboDbReq = 0;
+            if (ancho > 0 && nomAncho > 0) sboDbReq = 20 * Math.log10(ancho / nomAncho);
+            const finalSboDb = sboDb + sboDbReq;
+
+            const sboTag = $('gpSboRecTag');
+            if (Math.abs(sboDbReq) < 0.02) {
+                sboTag.textContent = "SIN CAMBIO";
+                sboTag.className = "tag-action tag-ok";
+            } else if (sboDbReq > 0) {
+                sboTag.textContent = `SUBIR +${sboDbReq.toFixed(2)} dB`;
+                sboTag.className = "tag-action tag-up";
+            } else {
+                sboTag.textContent = `BAJAR ${sboDbReq.toFixed(2)} dB`;
+                sboTag.className = "tag-action tag-down";
+            }
+            $('gpSboFinalTag').textContent = `${finalSboDb.toFixed(2)} dB`;
+
+            const ddmShiftReq = -anguloErr;
+            const finalDdm = ddmPct + ddmShiftReq;
+            const ddmTag = $('gpDdmRecTag');
+            if (Math.abs(ddmShiftReq) < 0.01) {
+                ddmTag.textContent = "SIN CAMBIO";
+                ddmTag.className = "tag-action tag-ok";
+            } else if (ddmShiftReq > 0) {
+                ddmTag.textContent = `AJUSTAR +${ddmShiftReq.toFixed(2)}%`;
+                ddmTag.className = "tag-action tag-up";
+            } else {
+                ddmTag.textContent = `AJUSTAR ${ddmShiftReq.toFixed(2)}%`;
+                ddmTag.className = "tag-action tag-down";
+            }
+            $('gpDdmFinalTag').textContent = `${finalDdm.toFixed(2)} %`;
+        }
+
+        // --- LÓGICA DME ---
+        function updateDmeAll() {
+            saveAllInputs();
+            const currentDelay = parseFloat($('dmeCurrentDelay').value) || 50.00;
+            const nomDist = parseFloat($('dmeNomDist').value) || 0.00;
+            const measDist = parseFloat($('dmeMeasDist').value) || 0.00;
+
+            const distErrNM = measDist - nomDist;
+            const timeErrUs = distErrNM * 12.359;
+            const finalDelayUs = currentDelay - timeErrUs;
+
+            $('dmeErrNM').textContent = (distErrNM >= 0 ? '+' : '') + distErrNM.toFixed(2) + ' NM';
+            $('dmeErrUs').textContent = (timeErrUs >= 0 ? '+' : '') + timeErrUs.toFixed(2) + ' µs';
+
+            const dmeTag = $('dmeRecTag');
+            if (Math.abs(timeErrUs) < 0.05) {
+                dmeTag.textContent = "SIN CAMBIO";
+                dmeTag.className = "tag-action tag-ok";
+            } else if (timeErrUs > 0) {
+                dmeTag.textContent = `REDUCIR -${timeErrUs.toFixed(2)} µs`;
+                dmeTag.className = "tag-action tag-down";
+            } else {
+                dmeTag.textContent = `AUMENTAR +${Math.abs(timeErrUs).toFixed(2)} µs`;
+                dmeTag.className = "tag-action tag-up";
+            }
+            $('dmeFinalTag').textContent = `${finalDelayUs.toFixed(2)} µs`;
+        }
+
+        // EVENT LISTENERS
+
+        // Campos nominales: solo disparan recálculo, no afectan baselines
+        ['locNomEje', 'locNomAncho'].forEach(id => $(id).addEventListener('input', updateLocAll));
+        ['gpNomAngulo', 'gpNomAncho'].forEach(id => $(id).addEventListener('input', updateGpAll));
+        ['dmeCurrentDelay', 'dmeNomDist', 'dmeMeasDist'].forEach(id => $(id).addEventListener('input', updateDmeAll));
+
+        // --- LOC: vínculo Ancho <-> SBO ---
+        let locBaselineW = getBaseline('ils_baseline_loc_w', { ancho: parseFloat($('locAncho').value) || 4.90, sbo: parseFloat($('locSboDb').value) || 0 });
+
+        $('locAncho').addEventListener('input', () => {
+            const nuevoAncho = parseFloat($('locAncho').value);
+            const sboActual = parseFloat($('locSboDb').value) || 0;
+            if (!isNaN(nuevoAncho)) {
+                locBaselineW = { ancho: nuevoAncho, sbo: sboActual };
+                setBaseline('ils_baseline_loc_w', locBaselineW);
+            }
+            updateLocAll();
+        });
+
+        $('locSboDb').addEventListener('input', () => {
+            const nuevoSbo = parseFloat($('locSboDb').value);
+            if (!isNaN(nuevoSbo) && locBaselineW.ancho > 0) {
+                const anchoPrevisto = locBaselineW.ancho * Math.pow(10, -(nuevoSbo - locBaselineW.sbo) / 20);
+                $('locAncho').value = anchoPrevisto.toFixed(2);
+            }
+            updateLocAll();
+        });
+
+        // --- LOC: vínculo Eje <-> DDM ---
+        let locBaselineA = getBaseline('ils_baseline_loc_a', { eje: parseFloat($('locEje').value) || 0, ddm: parseFloat($('locDdmPct').value) || 0 });
+
+        $('locEje').addEventListener('input', () => {
+            const nuevoEje = parseFloat($('locEje').value);
+            const ddmActual = parseFloat($('locDdmPct').value) || 0;
+            if (!isNaN(nuevoEje)) {
+                locBaselineA = { eje: nuevoEje, ddm: ddmActual };
+                setBaseline('ils_baseline_loc_a', locBaselineA);
+            }
+            updateLocAll();
+        });
+
+        $('locDdmPct').addEventListener('input', () => {
+            const nuevoDdm = parseFloat($('locDdmPct').value);
+            if (!isNaN(nuevoDdm)) {
+                const ejePrevisto = locBaselineA.eje - (nuevoDdm - locBaselineA.ddm);
+                $('locEje').value = ejePrevisto.toFixed(2);
+            }
+            updateLocAll();
+        });
+
+        // --- GP: vínculo Ancho (Semisector Sup + Inf) <-> SBO ---
+        // El ancho total ya no se tipea directo: es la suma de los dos semisectores.
+        // El baseline guarda el ancho total + la proporción sup/inf vigente, para poder
+        // repartir proporcionalmente el ancho previsto cuando cambia el SBO de gabinete.
+        function currentGpWidth() {
+            return (parseFloat($('gpSemiSup').value) || 0) + (parseFloat($('gpSemiInf').value) || 0);
+        }
+        let gpBaselineW = getBaseline('ils_baseline_gp_w', { ancho: currentGpWidth() || 0.74, sbo: parseFloat($('gpSboDb').value) || 0 });
+
+        ['gpSemiSup', 'gpSemiInf'].forEach(id => {
+            $(id).addEventListener('input', () => {
+                const nuevoAncho = currentGpWidth();
+                const sboActual = parseFloat($('gpSboDb').value) || 0;
+                if (!isNaN(nuevoAncho) && nuevoAncho > 0) {
+                    gpBaselineW = { ancho: nuevoAncho, sbo: sboActual };
+                    setBaseline('ils_baseline_gp_w', gpBaselineW);
+                }
+                updateGpAll();
+            });
+        });
+
+        $('gpSboDb').addEventListener('input', () => {
+            const nuevoSbo = parseFloat($('gpSboDb').value);
+            if (!isNaN(nuevoSbo) && gpBaselineW.ancho > 0) {
+                const anchoPrevisto = gpBaselineW.ancho * Math.pow(10, -(nuevoSbo - gpBaselineW.sbo) / 20);
+                // Reparte el ancho previsto manteniendo la proporción sup/inf actual
+                const anchoActual = currentGpWidth();
+                const propSup = anchoActual > 0 ? (parseFloat($('gpSemiSup').value) || 0) / anchoActual : 0.5;
+                $('gpSemiSup').value = (anchoPrevisto * propSup).toFixed(2);
+                $('gpSemiInf').value = (anchoPrevisto * (1 - propSup)).toFixed(2);
+            }
+            updateGpAll();
+        });
+
+        // --- GP: vínculo Ángulo <-> DDM ---
+        let gpBaselineA = getBaseline('ils_baseline_gp_a', { angulo: parseFloat($('gpAngulo').value) || 3.00, ddm: parseFloat($('gpDdmPct').value) || 0 });
+
+        $('gpAngulo').addEventListener('input', () => {
+            const nuevoAngulo = parseFloat($('gpAngulo').value);
+            const ddmActual = parseFloat($('gpDdmPct').value) || 0;
+            if (!isNaN(nuevoAngulo)) {
+                gpBaselineA = { angulo: nuevoAngulo, ddm: ddmActual };
+                setBaseline('ils_baseline_gp_a', gpBaselineA);
+            }
+            updateGpAll();
+        });
+
+        $('gpDdmPct').addEventListener('input', () => {
+            const nuevoDdm = parseFloat($('gpDdmPct').value);
+            if (!isNaN(nuevoDdm)) {
+                const anguloPrevisto = gpBaselineA.angulo - (nuevoDdm - gpBaselineA.ddm);
+                $('gpAngulo').value = anguloPrevisto.toFixed(2);
+            }
+            updateGpAll();
+        });
+
+        // INICIALIZACIÓN
+        loadAllInputs();
+        updateLocAll();
+        updateGpAll();
+        updateDmeAll();
+        renderRecords('loc');
+        renderRecords('gp');
+        renderRecords('dme');
+
+        // REGISTRO DEL SERVICE WORKER (PWA offline)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
